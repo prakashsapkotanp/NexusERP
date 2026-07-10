@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SaaSPlatform.Api/SaaSPlatform.Api.csproj" />
+  <Project Path="SaaSPlatform.Core/SaaSPlatform.Core.csproj" />
+  <Project Path="SaaSPlatform.Infrastructure/SaaSPlatform.Infrastructure.csproj" />
+  <Project Path="SaaSPlatform.Tests/SaaSPlatform.Tests.csproj" />
+</Solution>

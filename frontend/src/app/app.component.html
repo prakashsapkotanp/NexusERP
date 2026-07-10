@@ -1,0 +1,663 @@
+<div class="saas-container">
+
+  <!-- Main Header Banner -->
+  <header class="saas-header">
+    <div class="brand">
+      <mat-icon class="brand-icon">storefront</mat-icon>
+      <div class="brand-text">
+        <h1>SaaS Enterprise Hub</h1>
+        <small>Multi-Tenant Inventory, Accounting, Billing & Procurement</small>
+      </div>
+    </div>
+
+    <!-- Quick Status Overview & Settings -->
+    <div class="quick-status">
+      <div class="status-pill active-tenant">
+        <span class="label">Tenant:</span>
+        <span class="value">{{ tenant.name }}</span>
+      </div>
+
+      <div class="status-pill calendar-badge" [class.bs-mode]="tenant.calendarSystem === 'BS'">
+        <span class="label">Calendar:</span>
+        <span class="value">{{ tenant.calendarSystem }} Date Mode</span>
+      </div>
+
+      <div class="status-pill fy-badge">
+        <span class="label">Fiscal System:</span>
+        <span class="value">{{ tenant.fiscalYearStartMonth === 'Mid-July' ? 'Nepali (mid-July)' : 'Gregorian Standard' }}</span>
+      </div>
+
+      <div class="status-pill role-selector">
+        <span class="label">Simulated Claims:</span>
+        <select [(ngModel)]="userRole" (change)="loadAllData()" class="role-select-box">
+          <option value="Admin">Admin (Full Policy Claims)</option>
+          <option value="Procurement">Procurement Claim</option>
+          <option value="Billing">Billing Claim</option>
+          <option value="Stock">Stock Keeper Claim</option>
+          <option value="Accounting">Accountant Claim</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notification Banner -->
+  <div *ngIf="successMessage" class="banner success-banner">
+    <mat-icon>check_circle</mat-icon>
+    <span>{{ successMessage }}</span>
+    <button class="close-btn" (click)="successMessage = ''">&times;</button>
+  </div>
+  <div *ngIf="errorMessage" class="banner error-banner">
+    <mat-icon>error</mat-icon>
+    <span>{{ errorMessage }}</span>
+    <button class="close-btn" (click)="errorMessage = ''">&times;</button>
+  </div>
+
+  <!-- Primary Workspace Content -->
+  <main class="saas-workspace">
+    <mat-tab-group class="custom-tabs" animationDuration="0ms">
+
+      <!-- Tab 1: Tenant & Global Config -->
+      <mat-tab label="1. Tenant Settings">
+        <div class="tab-content card-grid">
+          <mat-card class="form-card">
+            <div class="card-header">
+              <h2>Master Tenant Configuration</h2>
+              <p>Configure locale calendars, fiscal parameters, and dynamic regional taxation contexts.</p>
+            </div>
+
+            <form (submit)="saveTenantSettings()" class="card-form">
+              <div class="form-row">
+                <label>Tenant ID / Subdomain:</label>
+                <input type="text" [(ngModel)]="tenant.id" name="tenantId" placeholder="e.g. bookstore" required>
+              </div>
+
+              <div class="form-row">
+                <label>Enterprise Name:</label>
+                <input type="text" [(ngModel)]="tenant.name" name="tenantName" placeholder="e.g. Kathmandu Bookstore" required>
+              </div>
+
+              <div class="form-row">
+                <label>Locale Calendar System:</label>
+                <select [(ngModel)]="tenant.calendarSystem" name="calendarSystem">
+                  <option value="AD">Gregorian Calendar (AD)</option>
+                  <option value="BS">Bikram Sambat Calendar (BS)</option>
+                </select>
+              </div>
+
+              <div class="form-row">
+                <label>Fiscal Year Standard:</label>
+                <select [(ngModel)]="tenant.fiscalYearStartMonth" name="fyStart">
+                  <option value="January">International Calendar Year (Starts Jan 1)</option>
+                  <option value="Mid-July">Nepali Fiscal Year Cycle (Starts mid-July)</option>
+                </select>
+              </div>
+
+              <div class="form-row">
+                <label>Tax Jurisdiction Region:</label>
+                <input type="text" [(ngModel)]="tenant.region" name="tenantRegion" placeholder="e.g. Bagmati, Gandaki" required>
+              </div>
+
+              <button type="submit" class="submit-btn">
+                <mat-icon>save</mat-icon> Update Settings
+              </button>
+            </form>
+          </mat-card>
+
+          <!-- System Integration Context -->
+          <mat-card class="info-card">
+            <h2>Dual-Calendar System Context</h2>
+            <div class="demo-date-box">
+              <p><strong>Standard Gregorian (AD) Date:</strong> July 10, 2026</p>
+              <p><strong>Bikram Sambat (BS) Date Translation:</strong> {{ convertToBs('2026-07-10T00:00:00Z') }}</p>
+            </div>
+            <hr>
+            <h3>Nepali Fiscal Year Management</h3>
+            <p>Under Nepali regulation, the fiscal year starts in Shrawan (mid-July). Our system automatically evaluates entry timestamps and routes ledger journals to the appropriate dual-year cycle (e.g., FY 2082/2083 BS or FY 2025/2026 AD).</p>
+          </mat-card>
+        </div>
+      </mat-tab>
+
+      <!-- Tab 2: Multi-Warehouse Stock & Requisition Override -->
+      <mat-tab label="2. Inventory & Stock Transfers">
+        <div class="tab-content main-sidebar-layout">
+
+          <div class="primary-column">
+            <!-- Warehouses List -->
+            <mat-card class="data-card">
+              <h2>Multi-Warehouse Stock Locations</h2>
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Warehouse Name</th>
+                    <th>Classification Type</th>
+                    <th>Location / District</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let wh of warehouses">
+                    <td>{{ wh.id }}</td>
+                    <td><strong>{{ wh.name }}</strong></td>
+                    <td>
+                      <span class="tag" [class.main-store]="wh.isMainStore">
+                        {{ wh.isMainStore ? 'Main Stock Area' : 'Subsidiary Outlet' }}
+                      </span>
+                    </td>
+                    <td>{{ wh.location }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </mat-card>
+
+            <!-- Products List -->
+            <mat-card class="data-card">
+              <h2>Product Catalog & Available Inventory Balance</h2>
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>SKU Code</th>
+                    <th>Product Title</th>
+                    <th>Category</th>
+                    <th>Retail Price</th>
+                    <th>Wholesale Price</th>
+                    <th>Current Stock</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let prod of products">
+                    <td>{{ prod.id }}</td>
+                    <td><code>{{ prod.sku }}</code></td>
+                    <td><strong>{{ prod.name }}</strong></td>
+                    <td>{{ prod.category }}</td>
+                    <td>Rs. {{ prod.unitPrice }}</td>
+                    <td>Rs. {{ prod.wholesalePrice }}</td>
+                    <td>
+                      <span class="stock-qty" [class.low-stock]="prod.stockQuantity < 10">
+                        {{ prod.stockQuantity }} units
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </mat-card>
+          </div>
+
+          <div class="sidebar-column">
+            <!-- Direct Dispatch Transfer Form -->
+            <mat-card class="form-card">
+              <h2>Stock Dispatch Transfer</h2>
+              <p>Initiate stock transfers between stores. Supports direct dispatch bypassing manual requisition checks.</p>
+
+              <form (submit)="executeStockTransfer()" class="card-form">
+                <div class="form-row">
+                  <label>From Warehouse:</label>
+                  <select [(ngModel)]="newTransfer.fromWarehouseId" name="fromWh">
+                    <option *ngFor="let wh of warehouses" [value]="wh.id">{{ wh.name }}</option>
+                  </select>
+                </div>
+
+                <div class="form-row">
+                  <label>To Warehouse/Outlet:</label>
+                  <select [(ngModel)]="newTransfer.toWarehouseId" name="toWh">
+                    <option *ngFor="let wh of warehouses" [value]="wh.id">{{ wh.name }}</option>
+                  </select>
+                </div>
+
+                <div class="form-row">
+                  <label>Select Product:</label>
+                  <select [(ngModel)]="newTransfer.productId" name="transferProd">
+                    <option *ngFor="let p of products" [value]="p.id">{{ p.name }} (Stock: {{ p.stockQuantity }})</option>
+                  </select>
+                </div>
+
+                <div class="form-row">
+                  <label>Quantity to Shift:</label>
+                  <input type="number" [(ngModel)]="newTransfer.quantity" name="transferQty" required>
+                </div>
+
+                <div class="form-row checkbox-row">
+                  <input type="checkbox" id="directDispatchChk" [(ngModel)]="newTransfer.isDirectDispatch" name="directDispatch">
+                  <label for="directDispatchChk"><strong>Direct Dispatch Override</strong> (Bypasses Requisition Workflow)</label>
+                </div>
+
+                <div class="form-row" *ngIf="!newTransfer.isDirectDispatch">
+                  <label>Requisition Remarks:</label>
+                  <input type="text" [(ngModel)]="newTransfer.remarks" name="transferRemarks" placeholder="Enter transfer remarks">
+                </div>
+
+                <button type="submit" class="submit-btn primary">
+                  <mat-icon>local_shipping</mat-icon> Execute Dispatch
+                </button>
+              </form>
+            </mat-card>
+
+            <!-- Quick Create Warehouse -->
+            <mat-card class="form-card">
+              <h2>Register New Warehouse</h2>
+              <form (submit)="createWarehouse()" class="card-form">
+                <input type="text" [(ngModel)]="newWarehouse.name" name="whName" placeholder="Warehouse / Store Name" required>
+                <input type="text" [(ngModel)]="newWarehouse.location" name="whLoc" placeholder="Location City" required>
+                <div class="checkbox-row">
+                  <input type="checkbox" id="isMainStore" [(ngModel)]="newWarehouse.isMainStore" name="isMain">
+                  <label for="isMainStore">This is the main stock area</label>
+                </div>
+                <button type="submit" class="submit-btn">Create Warehouse</button>
+              </form>
+            </mat-card>
+
+            <!-- Quick Create Product -->
+            <mat-card class="form-card">
+              <h2>Catalog New Product</h2>
+              <form (submit)="createProduct()" class="card-form">
+                <input type="text" [(ngModel)]="newProduct.name" name="pName" placeholder="Product Title" required>
+                <input type="text" [(ngModel)]="newProduct.sku" name="pSku" placeholder="SKU Code" required>
+                <select [(ngModel)]="newProduct.category" name="pCat">
+                  <option value="Books">Books</option>
+                  <option value="Groceries">Groceries</option>
+                  <option value="General">General Goods</option>
+                </select>
+                <input type="number" [(ngModel)]="newProduct.unitPrice" name="pPrice" placeholder="Retail Unit Price (Rs.)" required>
+                <input type="number" [(ngModel)]="newProduct.wholesalePrice" name="pWPrice" placeholder="Wholesale Price (Rs.)" required>
+                <button type="submit" class="submit-btn">Add Product</button>
+              </form>
+            </mat-card>
+          </div>
+
+        </div>
+      </mat-tab>
+
+      <!-- Tab 3: Independent Procurement & Deposits -->
+      <mat-tab label="3. Procurement & Vendor Deposits">
+        <div class="tab-content main-sidebar-layout">
+
+          <div class="primary-column">
+            <!-- Vendor deposit balances -->
+            <mat-card class="data-card">
+              <h2>Vendor Financial Ledgers & Deposits</h2>
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Vendor Name</th>
+                    <th>Email</th>
+                    <th>Total Outstanding Credit (Payables)</th>
+                    <th>Active Deposit Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let vendor of vendors">
+                    <td>{{ vendor.id }}</td>
+                    <td><strong>{{ vendor.name }}</strong></td>
+                    <td>{{ vendor.contactEmail }}</td>
+                    <td class="amount-cell payables">Rs. {{ vendor.totalOutstandingCredit }}</td>
+                    <td class="amount-cell deposit">Rs. {{ vendor.totalDepositBalance }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </mat-card>
+
+            <!-- Goods receipts and automated PO generation -->
+            <mat-card class="data-card">
+              <h2>Goods Receipts & Linked Purchase Orders</h2>
+              <p class="description">Direct receipts without pre-existing POs trigger automated background PO generation mapped directly to the receiving vendor.</p>
+
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>GRN ID</th>
+                    <th>Receipt Date</th>
+                    <th>Vendor Name</th>
+                    <th>Value Amount</th>
+                    <th>Procurement Route</th>
+                    <th>Background PO Linkage</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let gr of goodsReceipts">
+                    <td>GRN-{{ gr.id }}</td>
+                    <td>{{ formatDisplayDate(gr.receiptDate) }}</td>
+                    <td>{{ gr.vendor?.name || 'Sajha Publishers Ltd.' }}</td>
+                    <td>Rs. {{ gr.totalAmount }}</td>
+                    <td>
+                      <span class="receipt-tag" [class.direct]="gr.isDirectReceipt">
+                        {{ gr.isDirectReceipt ? 'Direct Receipt' : 'Standard PO Flow' }}
+                      </span>
+                    </td>
+                    <td>
+                      <div class="po-linkage" *ngIf="gr.purchaseOrderId">
+                        <span class="badge auto-gen">PO-{{ gr.purchaseOrderId }}</span>
+                        <small *ngIf="gr.purchaseOrderAutoGenerated" class="auto-label">(Auto-Generated)</small>
+                      </div>
+                      <span class="no-link" *ngIf="!gr.purchaseOrderId">Queued for PO Match...</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </mat-card>
+          </div>
+
+          <div class="sidebar-column">
+            <!-- Goods Receipt Intake -->
+            <mat-card class="form-card">
+              <h2>Direct Goods Receipt</h2>
+              <p>Independent intake module. Auto-generates matching Purchase Orders in background.</p>
+
+              <form (submit)="submitGoodsReceipt()" class="card-form">
+                <div class="form-row">
+                  <label>Receiving Vendor:</label>
+                  <select [(ngModel)]="receiptVendorId" name="grVendor">
+                    <option *ngFor="let v of vendors" [value]="v.id">{{ v.name }}</option>
+                  </select>
+                </div>
+
+                <div class="form-row">
+                  <label>Receiving Warehouse:</label>
+                  <select [(ngModel)]="receiptWarehouseId" name="grWh">
+                    <option *ngFor="let wh of warehouses" [value]="wh.id">{{ wh.name }}</option>
+                  </select>
+                </div>
+
+                <div class="form-row checkbox-row">
+                  <input type="checkbox" id="isDirectReceiptChk" [(ngModel)]="receiptIsDirect" name="grDirect">
+                  <label for="isDirectReceiptChk">Direct Receipt without pre-approved PO</label>
+                </div>
+
+                <div class="form-row">
+                  <label>Product Items Inward:</label>
+                  <div class="nested-items" *ngFor="let item of receiptItems; let i = index">
+                    <select [(ngModel)]="item.productId" name="grItemProd-{{i}}">
+                      <option *ngFor="let p of products" [value]="p.id">{{ p.name }}</option>
+                    </select>
+                    <input type="number" [(ngModel)]="item.quantity" name="grItemQty-{{i}}" placeholder="Qty" class="small-input" required>
+                    <input type="number" [(ngModel)]="item.unitCost" name="grItemCost-{{i}}" placeholder="Cost Rs." class="small-input" required>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <label>Intake Remarks:</label>
+                  <input type="text" [(ngModel)]="receiptRemarks" name="grRemarks">
+                </div>
+
+                <button type="submit" class="submit-btn primary">
+                  <mat-icon>archive</mat-icon> Record Inward Goods
+                </button>
+              </form>
+            </mat-card>
+
+            <!-- Register Vendor Deposit -->
+            <mat-card class="form-card">
+              <h2>Advance Vendor Deposit</h2>
+              <p>Advanced deposits automatically offset upcoming procurements and outstanding credit balance.</p>
+
+              <form (submit)="registerDeposit()" class="card-form">
+                <div class="form-row">
+                  <label>Vendor Link:</label>
+                  <select [(ngModel)]="newDeposit.vendorId" name="depVendor">
+                    <option *ngFor="let v of vendors" [value]="v.id">{{ v.name }} (Payable: Rs. {{ v.totalOutstandingCredit }})</option>
+                  </select>
+                </div>
+
+                <div class="form-row">
+                  <label>Advance Deposit Amount (Rs.):</label>
+                  <input type="number" [(ngModel)]="newDeposit.amount" name="depAmount" required>
+                </div>
+
+                <div class="form-row">
+                  <label>Ref/Receipt Voucher #:</label>
+                  <input type="text" [(ngModel)]="newDeposit.referenceNumber" name="depRef" required>
+                </div>
+
+                <div class="form-row">
+                  <label>Remarks:</label>
+                  <input type="text" [(ngModel)]="newDeposit.remarks" name="depRemarks">
+                </div>
+
+                <button type="submit" class="submit-btn">
+                  <mat-icon>payment</mat-icon> Post Advance Deposit
+                </button>
+              </form>
+            </mat-card>
+          </div>
+
+        </div>
+      </mat-tab>
+
+      <!-- Tab 4: Billing point-of-sale checkout -->
+      <mat-tab label="4. POS Billing & Invoice">
+        <div class="tab-content card-grid">
+
+          <mat-card class="form-card item-entry-card">
+            <div class="card-header">
+              <h2>Wholesale (B2B) & Retail (B2C) Point-of-Sale</h2>
+              <p>Configure wholesale bulk checkout or quick retail point-of-sale invoicing.</p>
+            </div>
+
+            <form (submit)="submitPOSInvoice()" class="card-form">
+              <div class="form-row-group">
+                <div class="form-row">
+                  <label>POS Invoicing Scheme:</label>
+                  <select [(ngModel)]="checkoutSaleType" (change)="calculateCheckoutPOS()" name="posSale">
+                    <option value="Retail">Retail POS (Standard Rates)</option>
+                    <option value="Wholesale">Wholesale Bulk (B2B Rates)</option>
+                  </select>
+                </div>
+
+                <div class="form-row">
+                  <label>Customer Name:</label>
+                  <input type="text" [(ngModel)]="checkoutCustomerName" name="posCust" placeholder="Enter customer name" required>
+                </div>
+              </div>
+
+              <!-- Line Items Entry Table -->
+              <div class="checkout-items-section">
+                <h3>Transaction Line Items</h3>
+                <div class="line-item-headings">
+                  <span>Product Title</span>
+                  <span>Quantity</span>
+                  <span>Line Discount %</span>
+                  <span>Actions</span>
+                </div>
+
+                <div class="line-item-row" *ngFor="let line of checkoutItems; let i = index">
+                  <select [(ngModel)]="line.productId" (change)="calculateCheckoutPOS()" name="lineProd-{{i}}">
+                    <option *ngFor="let p of products" [value]="p.id">{{ p.name }} (Stock: {{ p.stockQuantity }})</option>
+                  </select>
+
+                  <input type="number" [(ngModel)]="line.quantity" (change)="calculateCheckoutPOS()" name="lineQty-{{i}}" min="1" required>
+
+                  <input type="number" [(ngModel)]="line.itemDiscountPercentage" (change)="calculateCheckoutPOS()" name="lineDisc-{{i}}" min="0" max="100">
+
+                  <button type="button" class="remove-item-btn" (click)="checkoutItems.splice(i, 1); calculateCheckoutPOS()">&times;</button>
+                </div>
+
+                <button type="button" class="add-item-btn" (click)="checkoutItems.push({productId: (products.length > 0 ? products[0].id : 1), quantity: 1, unitPrice: 0, itemDiscountPercentage: 0, itemDiscountAmount: 0}); calculateCheckoutPOS()">
+                  + Add Line Item
+                </button>
+              </div>
+
+              <div class="form-row">
+                <label>Overall Bill-Level Discount (%):</label>
+                <input type="number" [(ngModel)]="checkoutBillDiscountPct" (change)="calculateCheckoutPOS()" name="posBillDisc" min="0" max="100">
+              </div>
+
+              <button type="submit" class="checkout-submit-btn">
+                <mat-icon>shopping_cart_checkout</mat-icon> Checkout and Post Invoice
+              </button>
+            </form>
+          </mat-card>
+
+          <!-- Checkout Calculations Preview -->
+          <mat-card class="checkout-preview-card">
+            <h2>POS Calculation Receipt</h2>
+            <div class="invoice-summary-box">
+              <div class="calc-row">
+                <span>Total Items Gross:</span>
+                <span>Rs. {{ calculatedCheckout?.subTotal || 0 }}</span>
+              </div>
+              <div class="calc-row item-discount">
+                <span>Item-Level Discounts applied:</span>
+                <span>- Rs. {{ calculatedCheckout?.totalItemDiscounts || 0 }}</span>
+              </div>
+              <div class="calc-row bill-discount">
+                <span>Bill-Level Discount ({{ checkoutBillDiscountPct }}%):</span>
+                <span>- Rs. {{ calculatedCheckout?.billDiscountValue || 0 }}</span>
+              </div>
+              <div class="calc-row tax">
+                <span>Dynamic regional taxes:</span>
+                <span>+ Rs. {{ calculatedCheckout?.totalTaxAmount || 0 }}</span>
+              </div>
+              <hr class="receipt-divider">
+              <div class="calc-row net-total">
+                <span>Net Total Payable:</span>
+                <span class="highlight">Rs. {{ calculatedCheckout?.netTotal || 0 }}</span>
+              </div>
+            </div>
+
+            <!-- Tax Rate Lookup explanation -->
+            <div class="preview-meta">
+              <h3>Dynamic Regional & Category Tax Configurations:</h3>
+              <ul>
+                <li *ngFor="let tc of taxConfigs">
+                  Category: <strong>{{ tc.productCategory }}</strong> in Region: <strong>{{ tc.region }}</strong> -> {{ tc.taxRatePercentage }}% {{ tc.taxName }}
+                </li>
+              </ul>
+              <hr>
+              <p class="voucher-alert">
+                <mat-icon class="alert-icon">swap_horiz</mat-icon>
+                <strong>Double-Entry Ledger Integration:</strong> Completing this invoice immediately auto-generates balanced double-entry accounting vouchers linked to Accounts Receivable, Tax Payables, and Sales Revenue.
+              </p>
+            </div>
+          </mat-card>
+
+        </div>
+      </mat-tab>
+
+      <!-- Tab 5: Consolidated accounting vouchers -->
+      <mat-tab label="5. Accounting & Fiscal Audit">
+        <div class="tab-content main-sidebar-layout">
+
+          <div class="primary-column">
+            <!-- Voucher List -->
+            <mat-card class="data-card">
+              <div class="voucher-header-action">
+                <h2>General Ledger Consolidated Accounting Vouchers</h2>
+
+                <!-- Fiscal Year Filter Switcher -->
+                <div class="fiscal-filter">
+                  <label>Filter Fiscal Cycle:</label>
+                  <select [(ngModel)]="selectedFiscalYearFilter" (change)="loadVouchers()" class="fiscal-select">
+                    <option *ngFor="let fy of fiscalYearsList" [value]="fy">{{ fy }}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="voucher-list">
+                <div *ngFor="let v of vouchers" class="voucher-item-card">
+                  <div class="voucher-top">
+                    <span class="voucher-num">{{ v.voucherNumber }}</span>
+                    <span class="voucher-date">{{ formatDisplayDate(v.voucherDate) }}</span>
+                    <span class="voucher-fy">{{ v.fiscalYear }}</span>
+                  </div>
+                  <p class="voucher-desc"><strong>Description:</strong> {{ v.description }}</p>
+
+                  <table class="voucher-lines-table">
+                    <thead>
+                      <tr>
+                        <th>Account Code / Name</th>
+                        <th class="right-align">Debit (Rs.)</th>
+                        <th class="right-align">Credit (Rs.)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let line of v.lines">
+                        <td><code>{{ line.account?.code || '1000' }}</code> - {{ line.account?.name || 'Cash' }}</td>
+                        <td class="right-align debit">{{ line.debitAmount > 0 ? 'Rs. ' + line.debitAmount : '-' }}</td>
+                        <td class="right-align credit">{{ line.creditAmount > 0 ? 'Rs. ' + line.creditAmount : '-' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div *ngIf="vouchers.length === 0" class="no-vouchers">
+                  <p>No accounting vouchers found for the selected fiscal cycle.</p>
+                </div>
+              </div>
+            </mat-card>
+          </div>
+
+          <div class="sidebar-column">
+            <!-- Chart of accounts -->
+            <mat-card class="data-card">
+              <h2>Chart of Accounts (Real-time Balance Sheet)</h2>
+              <table class="styled-table mini">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Account Title</th>
+                    <th>Classification</th>
+                    <th class="right-align">Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let acc of accounts">
+                    <td><code>{{ acc.code }}</code></td>
+                    <td><strong>{{ acc.name }}</strong></td>
+                    <td>{{ acc.accountType }}</td>
+                    <td class="right-align font-numeric">Rs. {{ acc.currentBalance }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="net-assets-box">
+                <span>Enterprise Consolidated Ledger Sum:</span>
+                <span class="consolidated-value">Rs. {{ getAccountBalanceSum() }}</span>
+              </div>
+            </mat-card>
+
+            <!-- Dynamic Tax Configuration form -->
+            <mat-card class="form-card">
+              <h2>Create Region Tax Configuration</h2>
+              <p>Add dynamic taxation for product categories in specific regions.</p>
+
+              <form (submit)="createTaxConfig()" class="card-form">
+                <div class="form-row">
+                  <label>Region Name:</label>
+                  <input type="text" [(ngModel)]="newTaxConfig.region" name="txReg" required>
+                </div>
+
+                <div class="form-row">
+                  <label>Product Category:</label>
+                  <select [(ngModel)]="newTaxConfig.productCategory" name="txCat">
+                    <option value="Books">Books</option>
+                    <option value="Groceries">Groceries</option>
+                    <option value="General">General Goods</option>
+                  </select>
+                </div>
+
+                <div class="form-row">
+                  <label>Tax Percentage Rate (%):</label>
+                  <input type="number" [(ngModel)]="newTaxConfig.taxRatePercentage" name="txRate" required>
+                </div>
+
+                <div class="form-row">
+                  <label>Tax Label:</label>
+                  <input type="text" [(ngModel)]="newTaxConfig.taxName" name="txName" placeholder="VAT, GST, Service Tax">
+                </div>
+
+                <button type="submit" class="submit-btn">
+                  <mat-icon>add_business</mat-icon> Add Tax Structure
+                </button>
+              </form>
+            </mat-card>
+          </div>
+
+        </div>
+      </mat-tab>
+
+    </mat-tab-group>
+  </main>
+
+  <footer class="saas-footer">
+    <p>&copy; 2026 SaaS Enterprise Systems Ltd. Bundled and optimized for cross-platform and mobile webview frameworks.</p>
+  </footer>
+</div>
