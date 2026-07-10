@@ -1,0 +1,19 @@
+## Core folders
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+
+## SQLite & Db files
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+app.db
+**/app.db
+
+## Node.js & Angular
+**/node_modules/
+**/dist/
+**/.angular/
+**/.nx/

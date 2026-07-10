@@ -1,0 +1,102 @@
+.stats-container {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.header-section h2 {
+  margin: 0;
+  color: #2c3e50;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.stats-card {
+  background: white;
+  border-radius: 8px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stats-card h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: #7f8c8d;
+}
+
+.stats-card .value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #2c3e50;
+}
+
+.stats-card p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #95a5a6;
+}
+
+.stats-card.total {
+  border-top: 4px solid #3498db;
+}
+
+.stats-card.completed {
+  border-top: 4px solid #2ecc71;
+}
+
+.stats-card.completed .value {
+  color: #2ecc71;
+}
+
+.stats-card.pending {
+  border-top: 4px solid #f39c12;
+}
+
+.stats-card.pending .value {
+  color: #f39c12;
+}
+
+.stats-card.rate {
+  border-top: 4px solid #9b59b6;
+}
+
+.stats-card.rate .value {
+  color: #9b59b6;
+}
+
+.stats-card.priority-high {
+  border-top: 4px solid #e74c3c;
+}
+
+.stats-card.priority-high .value {
+  color: #e74c3c;
+}
+
+.stats-card.overdue {
+  border-top: 4px solid #7f8c8d;
+}
+
+.stats-card.overdue .value {
+  color: #e74c3c;
+}
+
+.loading {
+  text-align: center;
+  padding: 3rem;
+  background: white;
+  border-radius: 8px;
+  color: #95a5a6;
+}

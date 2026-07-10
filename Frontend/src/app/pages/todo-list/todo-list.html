@@ -1,0 +1,68 @@
+<div class="list-container">
+  <div class="header-section">
+    <h2>Todo Task Manager</h2>
+    <div class="action-buttons">
+      <a routerLink="/add" class="btn btn-primary">Add New Task</a>
+      <a routerLink="/stats" class="btn btn-secondary">View Stats</a>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-card">
+    <h4>Filters & Search</h4>
+    <div class="filters-grid">
+      <div class="filter-group">
+        <label for="search">Search</label>
+        <input id="search" type="text" [(ngModel)]="search" (ngModelChange)="onFilterChange()" placeholder="Search title or description..." />
+      </div>
+
+      <div class="filter-group">
+        <label for="priority">Priority</label>
+        <select id="priority" [(ngModel)]="priority" (change)="onFilterChange()">
+          <option value="">All Priorities</option>
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="status">Status</label>
+        <select id="status" [(ngModel)]="isCompleted" (change)="onFilterChange()">
+          <option [ngValue]="null">All Statuses</option>
+          <option [ngValue]="true">Completed</option>
+          <option [ngValue]="false">Pending</option>
+        </select>
+      </div>
+    </div>
+    <div class="filters-actions">
+      <button class="btn btn-link" (click)="clearFilters()">Clear All Filters</button>
+    </div>
+  </div>
+
+  <!-- Todos List -->
+  <div class="todos-list">
+    <div class="todo-card" *ngFor="let todo of todos" [class.completed]="todo.isCompleted">
+      <div class="todo-main">
+        <input type="checkbox" [checked]="todo.isCompleted" (change)="toggleComplete(todo)" class="todo-checkbox" />
+        <div class="todo-details">
+          <h3 class="todo-title">{{ todo.title }}</h3>
+          <p class="todo-desc">{{ todo.description }}</p>
+          <div class="todo-meta">
+            <span class="badge" [class]="'badge-' + todo.priority.toLowerCase()">{{ todo.priority }} Priority</span>
+            <span class="due-date" *ngIf="todo.dueDate">Due: {{ todo.dueDate | date:'mediumDate' }}</span>
+            <span class="created-at">Created: {{ todo.createdAt | date:'short' }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="todo-actions">
+        <a [routerLink]="['/edit', todo.id]" class="btn btn-sm btn-outline">Edit</a>
+        <button (click)="todo.id && deleteTodo(todo.id)" class="btn btn-sm btn-danger">Delete</button>
+      </div>
+    </div>
+
+    <div class="empty-state" *ngIf="todos.length === 0">
+      <p>No tasks found. Try adjusting your filters or add a new task!</p>
+    </div>
+  </div>
+</div>

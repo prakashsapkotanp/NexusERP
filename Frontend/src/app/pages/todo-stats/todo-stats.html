@@ -1,0 +1,48 @@
+<div class="stats-container">
+  <div class="header-section">
+    <h2>Task Analytics</h2>
+    <a routerLink="/" class="btn btn-outline">Back to List</a>
+  </div>
+
+  <div class="stats-grid" *ngIf="stats">
+    <div class="stats-card total">
+      <h3>Total Tasks</h3>
+      <div class="value">{{ stats.totalCount }}</div>
+      <p>All items added to database</p>
+    </div>
+
+    <div class="stats-card completed">
+      <h3>Completed</h3>
+      <div class="value">{{ stats.completedCount }}</div>
+      <p>Tasks marked as done</p>
+    </div>
+
+    <div class="stats-card pending">
+      <h3>Pending</h3>
+      <div class="value">{{ stats.pendingCount }}</div>
+      <p>Tasks waiting to be finished</p>
+    </div>
+
+    <div class="stats-card rate">
+      <h3>Completion Rate</h3>
+      <div class="value">{{ stats.completionRate }}%</div>
+      <p>Ratio of completed to total</p>
+    </div>
+
+    <div class="stats-card priority-high">
+      <h3>High Priority</h3>
+      <div class="value">{{ stats.highPriorityCount }}</div>
+      <p>Items flagged with urgent priority</p>
+    </div>
+
+    <div class="stats-card overdue">
+      <h3>Overdue</h3>
+      <div class="value">{{ stats.overdueCount }}</div>
+      <p>Pending items past their due date</p>
+    </div>
+  </div>
+
+  <div class="loading" *ngIf="!stats">
+    <p>Calculating analytics...</p>
+  </div>
+</div>
